@@ -1,0 +1,25 @@
+[
+    {
+        "fileHash": "sha256-9e902b976fa1f93eb27d4b4c563fcb4fa6ab06531bab2dce06589aeacfd0740a",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/donyvs/mein-cs-repo",
+        "fileSize": 20282,
+        "status": 1,
+        "language": "de",
+        "authors": [
+            "donyvs"
+        ],
+        "tvTypes": [
+            "Anime",
+            "AnimeMovie",
+            "OVA",
+            "TvSeries",
+            "Movie"
+        ],
+        "version": 6,
+        "internalName": "MeinProvider",
+        "description": "Eigene Free-TV-Struktur",
+        "url": "https://raw.githubusercontent.com/donyvs/mein-cs-repo/builds/MeinProvider.cs3",
+        "name": "MeinProvider"
+    }
+]
