@@ -1,0 +1,8 @@
+{
+  "name": "Mein privates Repo",
+  "description": "Eigene CloudStream-Extensions",
+  "manifestVersion": 1,
+  "pluginLists": [
+    "https://raw.githubusercontent.com/donyvs/mein-cs-repo/builds/plugins.json"
+  ]
+}
