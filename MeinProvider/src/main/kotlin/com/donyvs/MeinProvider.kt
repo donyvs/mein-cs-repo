@@ -31,25 +31,35 @@ class MeinProvider : MainAPI() {
     )
 
     // Gemeinsames Mapping für Poster-Kacheln (a.v2-poster) und Listen-Einträge (a.v2-row)
+
+
     private fun Element.toSearchResult(): SearchResponse? {
         val linkEl = if (tagName().equals("a", ignoreCase = true)) {
             this
         } else {
-            selectFirst("a") ?: return null
+            selectFirst("a.show-cover, a.v2-poster, a.v2-row, a") ?: return null
         }
         val href = fixUrlNull(linkEl.attr("href")) ?: return null
 
-        val titleEl = linkEl.selectFirst("span.v2-poster__title, span.v2-row__title")
+        val titleEl = selectFirst("h6.show-title, span.v2-poster__title, span.v2-row__title")
         // Erst title-Attribut, dann ownText() (lässt <span class="visually-hidden">1. </span> weg)
         val title = titleEl?.attr("title")?.trim()?.ifEmpty { null }
             ?: titleEl?.ownText()?.trim()?.ifEmpty { null }
             ?: titleEl?.text()?.trim()?.ifEmpty { null }
+            ?: linkEl.selectFirst("img")?.attr("alt")?.trim()?.ifEmpty { null }
             ?: return null
 
-        val imgEl = linkEl.selectFirst("img")
+        val imgEl = selectFirst("img")
+        val srcsetFirst = imgEl?.attr("srcset")
+            ?.split(",")
+            ?.firstOrNull()
+            ?.trim()
+            ?.substringBefore(" ")
+            ?.ifBlank { null }
         val poster = fixUrlNull(
             imgEl?.attr("src")?.ifBlank { null }
                 ?: imgEl?.attr("data-src")?.ifBlank { null }
+                ?: srcsetFirst
         )
 
         return newAnimeSearchResponse(title, href, TvType.Anime) {
@@ -65,6 +75,14 @@ class MeinProvider : MainAPI() {
         if (page > 1) return null
 
         val doc = app.get(request.data).document
+        throw ErrorLoadingException(
+            "title=${doc.selectFirst("title")?.text()} | " +
+            "poster=${doc.select("a.v2-poster").size} | " +
+            "row=${doc.select("a.v2-row").size} | " +
+            "pTitle=${doc.select("span.v2-poster__title").size} | " +
+            "rTitle=${doc.select("span.v2-row__title").size} | " +
+            "preview=${doc.text().take(120)}" 
+          )
         val homeLists = mutableListOf<HomePageList>()
 
         // Große Poster-Kacheln (168x252) aus a.v2-poster
@@ -91,10 +109,12 @@ class MeinProvider : MainAPI() {
     }
 
     // 2. Suche
+
     override suspend fun search(query: String): List<SearchResponse> {
-        val doc = app.get("$mainUrl/suche?term=$query").document
-        return doc.select("a.v2-poster, a.v2-row")
-            .distinctBy { it.attr("href").trim() }
+        val encoded = java.net.URLEncoder.encode(query, "UTF-8")
+        val doc = app.get("$mainUrl/suche?term=$encoded").document
+        return doc.select("div.search-shelf__item, div.cover-card")
+            .distinctBy { it.selectFirst("a.show-cover, a")?.attr("href")?.trim() ?: "" }
             .mapNotNull { it.toSearchResult() }
     }
 
