@@ -102,13 +102,12 @@ class MeinProvider : MainAPI() {
                     .split(",")
                     .mapNotNull { fixUrlNull(it.trim()) }
 
-                val payload = toJson(
-                    EpisodePayload(
-                        url = epUrl,
-                        language = languageLabel,
-                        mirrorUrls = mirrors,
-                    )
-                )
+                val payload = EpisodePayload(
+                    url = epUrl,
+                    language = languageLabel,
+                    mirrorUrls = mirrors,
+                ).toJson()
+
 
                 episodes.add(
                     newEpisode(payload) {
