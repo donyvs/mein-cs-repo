@@ -23,9 +23,12 @@ class MeinProvider : MainAPI() {
 
     // Kategorien / Reihen wie auf deinen TV-Screenshots
     override val mainPage = mainPageOf(
-        "$mainUrl/beliebt" to "Beliebt",
+        "$mainUrl/beliebte-animes" to "Beliebt",
         "$mainUrl/neu" to "Neu hinzugefügt",
-        "$mainUrl/action" to "Action",
+        "$mainUrl/genre/action" to "Action",
+        "$mainUrl/genre/abenteuer" to "Abenteuer",
+        "$mainUrl/genre/drama" to "Drama"
+
     )
 
     // Gemeinsames Mapping für Startseiten-Kacheln und Suchergebnisse
@@ -48,7 +51,7 @@ class MeinProvider : MainAPI() {
         page: Int,
         request: MainPageRequest
     ): HomePageResponse? {
-        val doc = app.get("${request.data}?page=$page").document
+        val doc = app.get(request.data).document
         val homeLists = mutableListOf<HomePageList>()
 
         // Variante A: Mehrere benannte Sektionen auf einer einzigen Seite (z. B. section.row)
@@ -71,13 +74,12 @@ class MeinProvider : MainAPI() {
             )
         }
 
-        val hasNext = homeLists.any { it.list.isNotEmpty() }
-        return newHomePageResponse(homeLists, hasNext = hasNext)
+        return newHomePageResponse(homeLists, hasNext = false)
     }
 
     // 2. Suche
     override suspend fun search(query: String): List<SearchResponse> {
-        val doc = app.get("$mainUrl/search?q=$query").document
+        val doc = app.get("$mainUrl/suche?term=$query").document
         return doc.select("div.card").mapNotNull { it.toSearchResult() }
     }
 
