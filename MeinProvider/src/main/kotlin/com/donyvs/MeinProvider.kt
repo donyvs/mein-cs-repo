@@ -24,21 +24,32 @@ class MeinProvider : MainAPI() {
     // Kategorien / Reihen wie auf deinen TV-Screenshots
     override val mainPage = mainPageOf(
         "$mainUrl/beliebte-animes" to "Beliebt",
-        "$mainUrl/neu" to "Neu hinzugefügt",
         "$mainUrl/genre/action" to "Action",
         "$mainUrl/genre/abenteuer" to "Abenteuer",
         "$mainUrl/genre/drama" to "Drama"
 
     )
 
-    // Gemeinsames Mapping für Startseiten-Kacheln und Suchergebnisse
+    // Gemeinsames Mapping für Poster-Kacheln (a.v2-poster) und Listen-Einträge (a.v2-row)
     private fun Element.toSearchResult(): SearchResponse? {
-        val linkEl = selectFirst("a") ?: return null
-        val title = linkEl.text().trim().ifEmpty { return null }
+        val linkEl = if (tagName().equals("a", ignoreCase = true)) {
+            this
+        } else {
+            selectFirst("a") ?: return null
+        }
         val href = fixUrlNull(linkEl.attr("href")) ?: return null
+
+        val titleEl = linkEl.selectFirst("span.v2-poster__title, span.v2-row__title")
+        // Erst title-Attribut, dann ownText() (lässt <span class="visually-hidden">1. </span> weg)
+        val title = titleEl?.attr("title")?.trim()?.ifEmpty { null }
+            ?: titleEl?.ownText()?.trim()?.ifEmpty { null }
+            ?: titleEl?.text()?.trim()?.ifEmpty { null }
+            ?: return null
+
+        val imgEl = linkEl.selectFirst("img")
         val poster = fixUrlNull(
-            selectFirst("img")?.attr("data-src")?.ifBlank { null }
-                ?: selectFirst("img")?.attr("src")
+            imgEl?.attr("src")?.ifBlank { null }
+                ?: imgEl?.attr("data-src")?.ifBlank { null }
         )
 
         return newAnimeSearchResponse(title, href, TvType.Anime) {
@@ -46,31 +57,33 @@ class MeinProvider : MainAPI() {
         }
     }
 
-    // 1. Startseite: mehrere Reihen oder paginierte Kategorie-Reihen
+    // 1. Startseite (ohne zweite Seite / Pagination)
     override suspend fun getMainPage(
         page: Int,
         request: MainPageRequest
     ): HomePageResponse? {
+        if (page > 1) return null
+
         val doc = app.get(request.data).document
         val homeLists = mutableListOf<HomePageList>()
 
-        // Variante A: Mehrere benannte Sektionen auf einer einzigen Seite (z. B. section.row)
-        val sections = doc.select("section.row")
-        if (sections.isNotEmpty() && page == 1) {
-            sections.forEach { section ->
-                val sectionTitle = section.selectFirst("h2")?.text()?.trim() ?: return@forEach
-                val items = section.select("div.card").mapNotNull { it.toSearchResult() }
-                if (items.isNotEmpty()) {
-                    homeLists.add(
-                        HomePageList(sectionTitle, items, isHorizontalImages = false)
-                    )
-                }
-            }
-        } else {
-            // Variante B: Eine Liste pro mainPage-Eintrag (inkl. Seiten-Pagination)
-            val items = doc.select("div.card").mapNotNull { it.toSearchResult() }
+        // Große Poster-Kacheln (168x252) aus a.v2-poster
+        val posterItems = doc.select("a.v2-poster")
+            .distinctBy { it.attr("href").trim() }
+            .mapNotNull { it.toSearchResult() }
+        if (posterItems.isNotEmpty()) {
             homeLists.add(
-                HomePageList(request.name, items, isHorizontalImages = false)
+                HomePageList(request.name, posterItems, isHorizontalImages = false)
+            )
+        }
+
+        // Kompakte Listen-Einträge (a.v2-row, 44x64-Thumbnails)
+        val rowItems = doc.select("a.v2-row")
+            .distinctBy { it.attr("href").trim() }
+            .mapNotNull { it.toSearchResult() }
+        if (rowItems.isNotEmpty()) {
+            homeLists.add(
+                HomePageList("${request.name} (Liste)", rowItems, isHorizontalImages = false)
             )
         }
 
@@ -80,7 +93,9 @@ class MeinProvider : MainAPI() {
     // 2. Suche
     override suspend fun search(query: String): List<SearchResponse> {
         val doc = app.get("$mainUrl/suche?term=$query").document
-        return doc.select("div.card").mapNotNull { it.toSearchResult() }
+        return doc.select("a.v2-poster, a.v2-row")
+            .distinctBy { it.attr("href").trim() }
+            .mapNotNull { it.toSearchResult() }
     }
 
     // Hilfsfunktion: Episoden einer Staffel/Sprache einsammeln
