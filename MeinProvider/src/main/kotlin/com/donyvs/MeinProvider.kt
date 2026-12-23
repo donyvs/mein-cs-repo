@@ -18,7 +18,7 @@ class MeinProvider : MainAPI() {
     private val demoTitle = "Big Buck Bunny (Demo)"
     private val demoUrl = "$mainUrl/demo/big-buck-bunny"
     private val demoPoster = "https://peach.blender.org/wp-content/uploads/bbb-splash.png"
-    private val demoVideo = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+    private val demoVideo = "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
 
     override val mainPage = mainPageOf(
         "$mainUrl/demo" to "Demo-Test",
@@ -70,9 +70,9 @@ class MeinProvider : MainAPI() {
                 name,
                 name,
                 data,
-                ExtractorLinkType.VIDEO
+                ExtractorLinkType.M3U8
             ) {
-                this.referer = mainUrl
+                this.referer = "https://test-streams.mux.dev/"
                 this.quality = Qualities.P1080.value
             }
         )
