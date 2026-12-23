@@ -9,7 +9,7 @@ import org.jsoup.nodes.Element
 
 class MeinProvider : MainAPI() {
     // Platzhalter: Basis-URL deiner Free-TV-Seite (ohne Slash am Ende)
-    override var mainUrl = "https://aniworld.com"
+    override var mainUrl = "https://aniworld.to"
     override var name = "anime"
     override var lang = "de"
     override val hasMainPage = true
